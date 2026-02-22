@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>VFS Passport Photo</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script type="importmap">
+  {
+    "imports": {
+      "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.bundle.min.mjs",
+      "onnxruntime-web/webgpu": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.webgpu.bundle.min.mjs"
+    }
+  }
+  </script>
+</head>
+<body>
+
+  <!-- SCREEN 1: Welcome / Instructions -->
+  <div id="screen-welcome" class="screen active">
+    <div class="welcome-container">
+      <div class="logo">
+        <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+          <rect width="48" height="48" rx="12" fill="#2563EB"/>
+          <path d="M14 32V20a2 2 0 012-2h2l2-3h8l2 3h2a2 2 0 012 2v12a2 2 0 01-2 2H16a2 2 0 01-2-2z" stroke="#fff" stroke-width="2" fill="none"/>
+          <circle cx="24" cy="25" r="5" stroke="#fff" stroke-width="2" fill="none"/>
+        </svg>
+      </div>
+      <h1>Passport Photo</h1>
+      <p class="subtitle">Take a perfect passport/visa photo that meets official specifications</p>
+
+      <div class="spec-card">
+        <h3>Photo Requirements</h3>
+        <ul class="spec-list">
+          <li>
+            <span class="spec-icon">&#9634;</span>
+            <span>Size: 2" x 2" (51mm x 51mm)</span>
+          </li>
+          <li>
+            <span class="spec-icon">&#9786;</span>
+            <span>Full face, front view, eyes open</span>
+          </li>
+          <li>
+            <span class="spec-icon">&#9681;</span>
+            <span>Plain white background</span>
+          </li>
+          <li>
+            <span class="spec-icon">&#9728;</span>
+            <span>Even lighting, no shadows</span>
+          </li>
+          <li>
+            <span class="spec-icon">&#9745;</span>
+            <span>Natural expression, no head coverings</span>
+          </li>
+          <li>
+            <span class="spec-icon">&#128085;</span>
+            <span>Colored attire (not white or patterned)</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="tips-card">
+        <h3>Tips for Best Results</h3>
+        <ul class="tips-list">
+          <li>Stand in front of a plain white wall</li>
+          <li>Face a window or bright, even light source</li>
+          <li>Remove sunglasses and hats</li>
+          <li>Keep a neutral expression</li>
+          <li>Hold the camera at eye level</li>
+        </ul>
+      </div>
+
+      <button id="btn-start" class="btn-primary">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+          <path d="M6 14V8a1 1 0 011-1h1l1-1.5h2l1 1.5h1a1 1 0 011 1v6a1 1 0 01-1 1H7a1 1 0 01-1-1z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+          <circle cx="10" cy="10.5" r="2.5" stroke="currentColor" stroke-width="1.5" fill="none"/>
+        </svg>
+        Open Camera
+      </button>
+
+      <div class="divider-or"><span>or</span></div>
+
+      <button id="btn-upload" class="btn-secondary btn-upload-main">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M3 14v2a2 2 0 002 2h10a2 2 0 002-2v-2M10 12V3M6 7l4-4 4 4"/>
+        </svg>
+        Upload Photo &amp; Convert Background
+      </button>
+      <input type="file" id="file-upload" accept="image/*" style="display:none">
+    </div>
+  </div>
+
+  <!-- SCREEN 2: Camera -->
+  <div id="screen-camera" class="screen">
+    <div class="camera-container">
+      <div class="camera-header">
+        <button id="btn-back" class="btn-icon" aria-label="Go back">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <span class="camera-title">Align Your Face</span>
+        <button id="btn-flip" class="btn-icon" aria-label="Flip camera">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M3 4l17 17"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="video-wrapper">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="overlay" class="guide-overlay"></canvas>
+        <div class="guide-text-bottom">Position your face within the oval</div>
+      </div>
+
+      <div class="camera-controls">
+        <div class="control-spacer"></div>
+        <button id="btn-capture" class="btn-capture" aria-label="Take photo">
+          <span class="capture-ring"></span>
+        </button>
+        <div class="control-spacer"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: Review -->
+  <div id="screen-review" class="screen">
+    <div class="review-container">
+      <div class="review-header">
+        <button id="btn-retake" class="btn-icon" aria-label="Retake photo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <span class="camera-title">Review Photo</span>
+        <div style="width:40px"></div>
+      </div>
+
+      <div class="review-photo-wrapper">
+        <canvas id="canvas-final" width="600" height="600"></canvas>
+        <div class="photo-dimensions">2" x 2" (51mm x 51mm) &mdash; 600 x 600px @ 300 DPI</div>
+      </div>
+
+      <div class="checklist">
+        <h3>Quick Check</h3>
+        <label class="check-item"><input type="checkbox"> Face centered and fully visible</label>
+        <label class="check-item"><input type="checkbox"> Eyes open and clearly visible</label>
+        <label class="check-item"><input type="checkbox"> White/plain background</label>
+        <label class="check-item"><input type="checkbox"> No shadows on face or background</label>
+        <label class="check-item"><input type="checkbox"> Natural expression</label>
+      </div>
+
+      <div class="review-actions">
+        <button id="btn-retake2" class="btn-secondary">Retake</button>
+        <button id="btn-download" class="btn-primary">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M10 3v10M6 9l4 4 4-4M3 15v2h14v-2"/>
+          </svg>
+          Download Photo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Processing overlay -->
+  <div id="processing-overlay" class="processing-overlay" style="display:none">
+    <div class="processing-content">
+      <div class="spinner"></div>
+      <p>Converting background to white...</p>
+    </div>
+  </div>
+
+  <!-- Hidden canvas for processing -->
+  <canvas id="canvas-capture" style="display:none"></canvas>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
