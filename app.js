@@ -400,21 +400,41 @@ btnUpload.addEventListener('click', () => {
   fileUpload.click();
 });
 
-fileUpload.addEventListener('change', (e) => {
-  const file = e.target.files[0];
+fileUpload.addEventListener('change', async (e) => {
+  let file = e.target.files[0];
   if (!file) return;
   fileUpload.value = '';
 
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    const img = new Image();
-    img.onload = () => {
-      cameFromUpload = true;
-      processUploadedImage(img);
-    };
-    img.src = ev.target.result;
+  // Convert HEIC/HEIF to JPEG (browsers can't decode HEIC natively)
+  const name = file.name.toLowerCase();
+  const isHeic = name.endsWith('.heic') || name.endsWith('.heif') || file.type === 'image/heic' || file.type === 'image/heif';
+  if (isHeic) {
+    processingOverlay.style.display = 'flex';
+    if (processingText) processingText.textContent = 'Converting HEIC to JPEG...';
+    try {
+      const jpegBlob = await window.heic2any({ blob: file, toType: 'image/jpeg', quality: 0.95 });
+      file = Array.isArray(jpegBlob) ? jpegBlob[0] : jpegBlob;
+    } catch (err) {
+      console.error('HEIC conversion error:', err);
+      processingOverlay.style.display = 'none';
+      alert('Could not convert HEIC file. Please try a JPEG or PNG image.');
+      return;
+    }
+  }
+
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    cameFromUpload = true;
+    processUploadedImage(img);
   };
-  reader.readAsDataURL(file);
+  img.onerror = () => {
+    URL.revokeObjectURL(url);
+    processingOverlay.style.display = 'none';
+    alert('Could not load this image. Please try a different file.');
+  };
+  img.src = url;
 });
 
 async function processUploadedImage(img) {

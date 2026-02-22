@@ -88,7 +88,7 @@
         </svg>
         Upload Photo &amp; Convert Background
       </button>
-      <input type="file" id="file-upload" accept="image/*" style="display:none">
+      <input type="file" id="file-upload" accept="image/*,.heic,.heif" style="display:none">
     </div>
   </div>
 
@@ -175,6 +175,7 @@
   <!-- Hidden canvas for processing -->
   <canvas id="canvas-capture" style="display:none"></canvas>
 
+  <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>
