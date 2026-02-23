@@ -414,6 +414,25 @@ html, body {
   }
 }
 
+/* ===== Countdown Timer ===== */
+.countdown {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 96px;
+  font-weight: 700;
+  color: white;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.5);
+  z-index: 15;
+  pointer-events: none;
+  animation: countdown-pop 0.5s ease-out;
+}
+@keyframes countdown-pop {
+  0% { transform: translate(-50%, -50%) scale(1.6); opacity: 0.3; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
 /* ===== Upload / Divider ===== */
 .divider-or {
   display: flex;

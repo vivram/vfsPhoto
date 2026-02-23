@@ -500,9 +500,46 @@ btnFlip.addEventListener('click', () => {
   startCamera();
 });
 
+let countdownTimer = null;
+const countdownEl = document.getElementById('countdown');
+
 btnCapture.addEventListener('click', () => {
+  // If countdown already running, cancel it
+  if (countdownTimer) {
+    clearInterval(countdownTimer);
+    countdownTimer = null;
+    countdownEl.style.display = 'none';
+    btnCapture.disabled = false;
+    return;
+  }
+
+  btnCapture.disabled = true;
   cameFromUpload = false;
-  capturePhoto();
+  let remaining = 5;
+
+  countdownEl.textContent = remaining;
+  countdownEl.style.display = '';
+  // Re-trigger animation
+  countdownEl.style.animation = 'none';
+  countdownEl.offsetHeight; // force reflow
+  countdownEl.style.animation = '';
+
+  countdownTimer = setInterval(() => {
+    remaining--;
+    if (remaining > 0) {
+      countdownEl.textContent = remaining;
+      // Re-trigger pop animation
+      countdownEl.style.animation = 'none';
+      countdownEl.offsetHeight;
+      countdownEl.style.animation = '';
+    } else {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+      countdownEl.style.display = 'none';
+      btnCapture.disabled = false;
+      capturePhoto();
+    }
+  }, 1000);
 });
 
 btnRetake.addEventListener('click', () => {
