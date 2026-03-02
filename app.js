@@ -103,8 +103,8 @@ function startOverlay() {
     const sx = (w - squareSize) / 2;
     const sy = (h - squareSize) / 2;
 
-    // Semi-transparent mask outside the square
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    // White mask outside the square (simulates white passport photo background)
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
     // Top
     ctx.fillRect(0, 0, w, sy);
     // Bottom
@@ -115,7 +115,7 @@ function startOverlay() {
     ctx.fillRect(sx + squareSize, sy, w - sx - squareSize, squareSize);
 
     // Square border
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.strokeStyle = 'rgba(200, 200, 200, 0.8)';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(sx, sy, squareSize, squareSize);
 
@@ -335,7 +335,7 @@ async function removeAndWhitenBackground(sourceCanvas) {
 }
 
 // ===== Capture =====
-async function capturePhoto() {
+function capturePhoto() {
   // Flash effect
   const flash = document.createElement('div');
   flash.className = 'flash';
@@ -369,22 +369,12 @@ async function capturePhoto() {
 
   stopCamera();
 
-  // Show processing overlay and run ML background removal
-  processingOverlay.style.display = 'flex';
-  if (processingText) processingText.textContent = 'Converting background to white...';
+  // Show original photo in review (no background removal yet)
+  const ctxFinal = canvasFinal.getContext('2d');
+  canvasFinal.width = OUTPUT_SIZE;
+  canvasFinal.height = OUTPUT_SIZE;
+  ctxFinal.drawImage(canvasCapture, 0, 0);
 
-  try {
-    await removeAndWhitenBackground(canvasCapture);
-  } catch (err) {
-    console.error('Background removal error:', err);
-    // Fallback: just copy original to final canvas
-    const ctxFinal = canvasFinal.getContext('2d');
-    canvasFinal.width = OUTPUT_SIZE;
-    canvasFinal.height = OUTPUT_SIZE;
-    ctxFinal.drawImage(canvasCapture, 0, 0);
-  }
-
-  processingOverlay.style.display = 'none';
   showScreen(screenReview);
 
   screenReview.querySelectorAll('input[type="checkbox"]').forEach(cb => {
@@ -437,36 +427,31 @@ fileUpload.addEventListener('change', async (e) => {
   img.src = url;
 });
 
-async function processUploadedImage(img) {
-  processingOverlay.style.display = 'flex';
-  if (processingText) processingText.textContent = 'Converting background to white...';
+function processUploadedImage(img) {
+  // Draw uploaded image to capture canvas, center-cropped to square
+  const sw = img.width;
+  const sh = img.height;
+  const cropSize = Math.min(sw, sh);
+  const cropX = (sw - cropSize) / 2;
+  const cropY = (sh - cropSize) / 2;
 
-  try {
-    // Draw uploaded image to capture canvas, center-cropped to square
-    const sw = img.width;
-    const sh = img.height;
-    const cropSize = Math.min(sw, sh);
-    const cropX = (sw - cropSize) / 2;
-    const cropY = (sh - cropSize) / 2;
+  canvasCapture.width = OUTPUT_SIZE;
+  canvasCapture.height = OUTPUT_SIZE;
+  const ctx = canvasCapture.getContext('2d');
+  ctx.drawImage(img, cropX, cropY, cropSize, cropSize, 0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
 
-    canvasCapture.width = OUTPUT_SIZE;
-    canvasCapture.height = OUTPUT_SIZE;
-    const ctx = canvasCapture.getContext('2d');
-    ctx.drawImage(img, cropX, cropY, cropSize, cropSize, 0, 0, OUTPUT_SIZE, OUTPUT_SIZE);
+  // Show original in review (no background removal yet)
+  const ctxFinal = canvasFinal.getContext('2d');
+  canvasFinal.width = OUTPUT_SIZE;
+  canvasFinal.height = OUTPUT_SIZE;
+  ctxFinal.drawImage(canvasCapture, 0, 0);
 
-    await removeAndWhitenBackground(canvasCapture);
+  processingOverlay.style.display = 'none';
+  showScreen(screenReview);
 
-    processingOverlay.style.display = 'none';
-    showScreen(screenReview);
-
-    screenReview.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-      cb.checked = false;
-    });
-  } catch (err) {
-    console.error('Processing error:', err);
-    processingOverlay.style.display = 'none';
-    alert('Error processing image. Please try a different photo.');
-  }
+  screenReview.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+    cb.checked = false;
+  });
 }
 
 // ===== Download =====
@@ -560,6 +545,36 @@ btnRetake2.addEventListener('click', () => {
 
 btnDownload.addEventListener('click', () => {
   downloadPhoto();
+});
+
+// Download with white background (ML removal on demand)
+const btnDownloadWhite = document.getElementById('btn-download-white');
+btnDownloadWhite.addEventListener('click', async () => {
+  processingOverlay.style.display = 'flex';
+  if (processingText) processingText.textContent = 'Converting background to white...';
+
+  try {
+    await removeAndWhitenBackground(canvasCapture);
+
+    processingOverlay.style.display = 'none';
+
+    // Download the white-background version
+    canvasFinal.toBlob(
+      blob => {
+        const link = document.createElement('a');
+        link.download = 'passport-photo-2x2-white-bg.jpg';
+        link.href = URL.createObjectURL(blob);
+        link.click();
+        URL.revokeObjectURL(link.href);
+      },
+      'image/jpeg',
+      0.95
+    );
+  } catch (err) {
+    console.error('Background removal error:', err);
+    processingOverlay.style.display = 'none';
+    alert('Background removal failed. Please try again.');
+  }
 });
 
 // Handle orientation changes

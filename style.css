@@ -389,6 +389,24 @@ html, body {
   flex: 2;
   margin-top: 0;
 }
+.review-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin-top: 24px;
+}
+.review-actions-stack .btn-primary,
+.review-actions-stack .btn-secondary {
+  margin-top: 0;
+  width: 100%;
+}
+.btn-white-bg {
+  background: var(--gray-800) !important;
+}
+.btn-white-bg:hover {
+  background: var(--gray-900) !important;
+}
 
 /* ===== Responsive ===== */
 @media (max-width: 480px) {
